@@ -7,7 +7,7 @@ Discord music bot: TypeScript (ESM, Node >= 22.9) on discord.js v14, with audio 
 ## Commands
 
 - `npm run dev`: run from sources with `tsx watch`, loading `.env`. Needs a reachable Lavalink (see below).
-- `npm run typecheck`: `tsc --noEmit`. This is the only automated check; there is no test suite and no linter.
+- `npm run typecheck`: `tsc --noEmit`. This is the only automated check (run by CI on every PR); there is no test suite and no linter.
 - `npm run build` / `npm start`: compile to `dist/` and run the compiled bot.
 - `docker compose up --build`: bot + Lavalink together (run `mkdir -p .docker-data/lavalink-plugins` first).
 
@@ -28,7 +28,9 @@ Set `DISCORD_GUILD_ID` in dev so slash commands register on that one guild right
 ## Deployment
 
 - `docker-compose.yml` is the local setup (builds the image). `docker-compose.prod.yml` is the server setup: it pulls `m0ii0m69/music-bot:latest` and mounts the Lavalink plugins dir under `/mnt/Stockage1/...`.
-- `.github/workflows/docker.yml` runs only when started by hand (`workflow_dispatch`). It builds linux/amd64 and pushes `latest` and `sha` tags to Docker Hub, and the server pulls `latest` within about 5 minutes.
+- `.github/workflows/ci.yml` checks PRs (title in Conventional Commits, `npm ci` + `npm run typecheck`, image build) and ends with the `CI ok` job, the only required check. On `main` it pushes `latest` and the full commit SHA to Docker Hub through the shared `docker-image.yml` workflow of `m0ii0m/.github` (in the `production` environment), and the server pulls `latest` within about 5 minutes: **merging is deploying**. Markdown-only changes build no image; `workflow_dispatch` on `main` rebuilds and deploys without a change.
+- `main` only accepts squash-merged PRs from `<type>/<topic>` branches. PR titles follow Conventional Commits. Dependabot (`.github/dependabot.yml`) updates npm, the Dockerfile base image and the actions weekly; third-party images in the compose files are not tracked by it.
+- The two compose files are twins: same services, container names, ports, variables and mount paths. Only the image source, `restart`, and host data paths differ.
 - The Dockerfile runs `npm ci`, so `package-lock.json` must exist (and be committed for the CI build).
 - YouTube playback comes from the Lavalink `youtube-plugin`, configured through env vars in both compose files. Lavalink's built-in YouTube source is turned off. Keep the two compose files in sync when changing the plugin or Lavalink settings. Playback needs all three of these (since 2026-08, release 1.18.2 fails with "requires login" / "No supported audio streams" / "Must find sig function"):
   - a **snapshot build** of the plugin (`LAVALINK_PLUGINS_0_SNAPSHOT=true`) until a release newer than 1.18.2 ships;

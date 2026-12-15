@@ -1,3 +1,6 @@
+# docker-compose.prod.yml — SERVER (copied to /opt/hosting/music-bot/docker-compose.yml)
+# Local twin: docker-compose.yml (same services, internal ports,
+# variables and mount paths: every change goes into both files).
 services:
   music-bot:
     image: m0ii0m69/music-bot:latest
