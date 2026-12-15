@@ -1,9 +1,11 @@
+# docker-compose.yml — LOCAL
+# Run: mkdir -p .docker-data/lavalink-plugins && docker compose up --build
+# Server twin: docker-compose.prod.yml (same services, internal ports,
+# variables and mount paths: every change goes into both files).
 services:
   music-bot:
     build: .
     container_name: music-bot
-    # Login fails (and the process exits) on transient DNS errors, e.g. while a VPN reconnects.
-    restart: unless-stopped
     environment:
       - DISCORD_TOKEN=${DISCORD_TOKEN}
       - DISCORD_GUILD_ID=${DISCORD_GUILD_ID}

@@ -3,7 +3,11 @@
 Discord music bot written in TypeScript with [discord.js](https://discord.js.org) and
 [Lavalink](https://lavalink.dev) (through [lavalink-client](https://github.com/Tomato6966/lavalink-client)).
 
-Slash commands: `/play`, `/skip`, `/stop`, `/pause`, `/resume`, `/queue`.
+Slash commands: `/play`, `/skip`, `/stop`, `/pause`, `/resume`, `/queue`, `/loop`.
+
+While music plays, the bot keeps a "Now playing" panel in the text channel, with a progress bar
+and Previous / Pause / Skip / Stop / Loop / AutoPlay buttons. AutoPlay (off by default) queues
+similar tracks when the queue runs out.
 
 ## Setup
 
@@ -11,10 +15,10 @@ Slash commands: `/play`, `/skip`, `/stop`, `/pause`, `/resume`, `/queue`.
    copy the bot token, and invite the bot with the `bot` and `applications.commands` scopes
    (permissions: View Channels, Send Messages, Connect, Speak).
 2. Copy `.env.example` to `.env` and fill it in.
-3. Install dependencies (this also creates `package-lock.json`, required by the Docker build):
+3. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 ## Run with Docker (bot + Lavalink)
@@ -51,3 +55,9 @@ npm run dev
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run the compiled bot |
 | `npm run typecheck` | Type-check without emitting |
+
+## Deployment
+
+Merging a pull request into `main` deploys: the `CI` workflow builds the image, pushes
+`m0ii0m69/music-bot:latest` to Docker Hub, and the server pulls it within 5 minutes
+(`docker-compose.prod.yml`). Changes to Markdown files only do not build a new image.

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]    # no new image for docs-only changes
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pr-title:
+    if: github.event_name == 'pull_request'
+    uses: m0ii0m/.github/.github/workflows/pr-title.yml@3b4b9949efd3c43f6377d8c141550f75dc97f8c2 # v2.0.0
+    permissions: {}
+
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+  # Pushing :latest from main is deploying: the server pulls it within 5 minutes.
+  image:
+    needs: checks
+    uses: m0ii0m/.github/.github/workflows/docker-image.yml@3b4b9949efd3c43f6377d8c141550f75dc97f8c2 # v2.0.0
+    permissions:
+      contents: read
+    with:
+      image: m0ii0m69/music-bot
+      context: .
+      push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    secrets: inherit
+
+  ci-ok:
+    name: CI ok
+    if: always()
+    needs: [pr-title, checks, image]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
